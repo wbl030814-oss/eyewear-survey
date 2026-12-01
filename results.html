@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>集計画面｜印象調査</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1d2530;--sub:#5c6672;--mute:#8b939c;--line:#e3e0d8;--navy:#24364b;--navy-soft:#e8edf3;--a:#24364b;--t:#b5733a;--e:#6b8f71;--warn:#a3452f;
+--serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;--sans:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 22px 60px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:22px}
+h1{font-family:var(--serif);font-size:24px;margin:0;letter-spacing:.04em}
+h2{font-family:var(--serif);font-size:18px;margin:0 0 4px;letter-spacing:.04em}
+.sub{color:var(--sub);font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--navy);background:var(--navy);color:#fff;font-weight:500;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--navy)}
+.btn:disabled{opacity:.4;cursor:default}
+.login{max-width:420px;margin:60px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
+.login input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:10px 0 14px;background:#fff}
+.err{color:var(--warn);min-height:1.4em;margin-top:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .l{color:var(--sub);font-size:12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.toolbar label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}
+.toolbar select{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:#fff}
+.toolbar .sp{flex:1}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-weight:500;font-size:12px;background:#faf9f6}
+td .sd{color:var(--mute);font-size:11px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--sub);margin:6px 0 4px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.note{font-size:12px;color:var(--mute);margin-top:6px}
+.scroll{overflow-x:auto}
+.flag{color:var(--warn)}
+.bars .row{display:grid;grid-template-columns:150px 1fr 54px;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}
+.bars .track{height:12px;background:#f0eee8;border-radius:6px;overflow:hidden}
+.bars .track i{display:block;height:100%;background:var(--navy);border-radius:6px}
+.demo{background:#fff4d6;border:1px solid #eedca6;color:#6b4e00;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:16px}
+.hide{display:none!important}
+svg text{font-family:var(--sans)}
+.multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:8px}
+@media(max-width:760px){.multi{grid-template-columns:1fr}}
+.multi h3{font-size:14px;margin:0 0 2px}
+td.heat{font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>集計画面</h1><div class="sub" id="title"></div></div>
+    <div id="hdrbtns" class="hide"><button class="btn ghost" id="reload">最新に更新</button></div>
+  </header>
+
+  <div id="login" class="login hide">
+    <h2>パスワード</h2>
+    <p class="sub">Apps Script の ADMIN_KEY に設定したパスワードを入力してください。</p>
+    <input type="password" id="key" autocomplete="current-password">
+    <button class="btn" id="enter">表示する</button>
+    <div class="err" id="lerr"></div>
+  </div>
+
+  <div id="main" class="hide">
+    <div id="demo" class="demo hide"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="toolbar" id="toolbar"></div>
+    <section class="card"><h2>濃さによる印象の変化</h2><div class="sub">フレーム×レンズ色ごとの平均。点線は「眼鏡なし」の平均。得点はすべて「7＝望ましい側」に換算済み。</div>
+      <div class="legend" id="lineLegend"></div><div class="multi" id="lines"></div></section>
+    <section class="card"><h2>条件別の平均</h2><div class="sub">M（SD）。色が濃いほど望ましい評価。</div><div id="condTable" class="scroll" style="margin-top:8px"></div></section>
+    <section class="card"><h2>要因ごとの平均（主効果）</h2><div class="sub">「眼鏡なし」を除いた12条件で、各水準の平均を比較。</div><div id="mainTable" class="scroll" style="margin-top:8px"></div></section>
+    <div class="grid2">
+      <section class="card"><h2>回答者の属性</h2><div id="prof"></div></section>
+      <section class="card"><h2>回答の質のチェック</h2><div class="sub">全項目が同じ位置／所要時間が極端に短い回答。除外するかはツールバーで切り替えられます。</div><div id="qc" class="scroll" style="margin-top:8px"></div></section>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+"use strict";
+var C=window.SURVEY_CONFIG, TEST=!C.ENDPOINT;
+var $=function(id){return document.getElementById(id);};
+var RAW=[], FILTER={}, EXCLUDE=true, MIN_SEC=60;
+$("title").textContent=C.TITLE;
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function num(v){var n=Number(v);return isFinite(n)&&v!==""&&v!=null?n:null;}
+function mean(a){a=a.filter(function(x){return x!=null;});return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null;}
+function sd(a){a=a.filter(function(x){return x!=null;});if(a.length<2)return null;var m=mean(a);return Math.sqrt(a.reduce(function(s,x){return s+(x-m)*(x-m);},0)/(a.length-1));}
+function f2(x){return x==null?"–":x.toFixed(2);}
+
+/* ---- データ取得 ---- */
+function start(){
+  if(TEST){
+    var local=[];try{local=JSON.parse(localStorage.getItem("eyewear_test_responses")||"[]");}catch(e){}
+    RAW=local.length?local:demo(32); if(local.length) EXCLUDE=false;
+    $("demo").textContent=local.length?"テストモード：この端末で回答したテストデータ（"+new Set(local.map(function(r){return r.rid;})).size+"人分）を表示しています。":"テストモード：まだ回答がないため、見た目確認用のダミーデータ（32人分）を表示しています。実際の結果ではありません。";
+    $("demo").classList.remove("hide");
+    show();return;
+  }
+  var k="";try{k=sessionStorage.getItem("eyewear_admin_key")||"";}catch(e){}
+  if(k) fetchData(k); else $("login").classList.remove("hide");
+}
+$("enter").onclick=function(){fetchData($("key").value.trim());};
+$("key").onkeydown=function(e){if(e.key==="Enter")fetchData($("key").value.trim());};
+$("reload").onclick=function(){var k="";try{k=sessionStorage.getItem("eyewear_admin_key")||"";}catch(e){} if(TEST)start();else fetchData(k);};
+function fetchData(k){
+  $("lerr").textContent="読み込み中…";
+  fetch(C.ENDPOINT+"?key="+encodeURIComponent(k)).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok){$("login").classList.remove("hide");$("main").classList.add("hide");$("lerr").textContent="パスワードが違うか、まだ設定されていません。";return;}
+    try{sessionStorage.setItem("eyewear_admin_key",k);}catch(e){}
+    RAW=j.rows||[];$("login").classList.add("hide");$("lerr").textContent="";show();
+  }).catch(function(){$("login").classList.remove("hide");$("lerr").textContent="読み込めませんでした。ENDPOINT の URL を確認してください。";});
+}
+
+/* ---- ダミーデータ（テスト表示用） ---- */
+function demo(n){
+  var rows=[],now=Date.now();
+  function rnd(){var u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  function clip(x){return Math.max(1,Math.min(7,Math.round(x)));}
+  var dens={"淡":0.15,"中":0.5,"濃":0.9};
+  for(var p=0;p<n;p++){
+    var rid=("0000000000000000"+Math.floor(Math.random()*1e16).toString(16)).slice(-16),prof={},bias=rnd()*0.6;
+    C.PROFILE.forEach(function(f){prof[f.id]=f.options[Math.floor(Math.random()*f.options.length)];});
+    var st=new Date(now-p*3.6e6),dur=150+Math.floor(Math.random()*260);
+    C.CONDITIONS.forEach(function(c,i){
+      var t=c.f?dens[c.f.density]:0,sh=c.f&&c.f.frame==="シールド型"?1:0,br=c.f&&c.f.color==="ブラウン"?1:0;
+      var row={received_at:new Date(st.getTime()+dur*1000).toISOString(),rid:rid,started_at:st.toISOString(),finished_at:new Date(st.getTime()+dur*1000).toISOString(),duration_sec:dur,order:i+1,condition_id:c.id,condition_label:c.label,rt_ms:15000};
+      C.FACTORS.forEach(function(f){row[f.id]=c.f?c.f[f.id]:"なし";});
+      Object.keys(prof).forEach(function(k){row[k]=prof[k];});
+      C.ITEMS.forEach(function(it,j){
+        var base=[5.5-2.4*t-0.7*sh+0.2*br, 5.3-2.6*t-0.9*sh+0.2*br, 5.4-1.6*t-0.4*sh, 5.2-1.0*t-0.6*sh][j%4];
+        var sc=clip(base+bias+rnd()*0.9);row[it.id]=sc;row[it.id+"_raw"]=it.positive==="left"?8-sc:sc;
+      });
+      if(C.CHECK)row[C.CHECK.id]=clip(6.6-5.5*t+rnd()*0.7);
+      rows.push(row);
+    });
+  }
+  return rows;
+}
+function measures(){return C.ITEMS.map(function(it){return {id:it.id,name:it.name}; }).concat(C.CHECK?[{id:C.CHECK.id,name:C.CHECK.name||"視線の見え方"}]:[]);}
+
+/* ---- 品質チェック ---- */
+function quality(rows){
+  var by={};rows.forEach(function(r){(by[r.rid]=by[r.rid]||[]).push(r);});
+  var flags={};
+  Object.keys(by).forEach(function(rid){
+    var rs=by[rid],raws=[];
+    rs.forEach(function(r){C.ITEMS.forEach(function(it){raws.push(num(r[it.id+"_raw"]));});});
+    var same=raws.every(function(v){return v===raws[0];});
+    var dur=num(rs[0].duration_sec);
+    var why=[];if(same)why.push("全項目が同じ位置");if(dur!=null&&dur<MIN_SEC)why.push("所要時間 "+dur+"秒");
+    if(why.length)flags[rid]=why.join("・");
+  });
+  return {by:by,flags:flags};
+}
+
+/* ---- 描画 ---- */
+function show(){$("main").classList.remove("hide");$("hdrbtns").classList.remove("hide");toolbar();render();}
+function toolbar(){
+  var h="";
+  C.PROFILE.forEach(function(f){
+    h+='<label>'+esc(f.label)+' <select data-f="'+f.id+'"><option value="">すべて</option>'+f.options.map(function(o){return '<option'+(FILTER[f.id]===o?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></label>';
+  });
+  h+='<label><input type="checkbox" id="ex"'+(EXCLUDE?' checked':'')+'> 要確認の回答を除外</label><span class="sp"></span>';
+  h+='<button class="btn ghost" id="dl1">CSV（全データ・縦長）</button><button class="btn" id="dl2">CSV（回答者×条件・横長）</button>';
+  $("toolbar").innerHTML=h;
+  $("toolbar").querySelectorAll("select").forEach(function(s){s.onchange=function(){FILTER[s.getAttribute("data-f")]=s.value;render();};});
+  $("ex").onchange=function(){EXCLUDE=this.checked;render();};
+  $("dl1").onclick=function(){download(longCSV(current()),"responses_long.csv");};
+  $("dl2").onclick=function(){download(wideCSV(current()),"responses_wide.csv");};
+}
+function current(){
+  var q=quality(RAW);
+  return RAW.filter(function(r){
+    if(EXCLUDE&&q.flags[r.rid])return false;
+    return C.PROFILE.every(function(f){return !FILTER[f.id]||r[f.id]===FILTER[f.id];});
+  });
+}
+function vals(rows,pred,col){return rows.filter(pred).map(function(r){return num(r[col]);}).filter(function(x){return x!=null;});}
+function render(){
+  var q=quality(RAW),rows=current(),ids=Object.keys(q.by);
+  var n=new Set(rows.map(function(r){return r.rid;})).size;
+  var durs=ids.map(function(id){return num(q.by[id][0].duration_sec);}).filter(function(x){return x!=null;}).sort(function(a,b){return a-b;});
+  var med=durs.length?durs[Math.floor(durs.length/2)]:null;
+  var last=RAW.reduce(function(m,r){var t=Date.parse(r.received_at||r.finished_at);return t>m?t:m;},0);
+  $("kpis").innerHTML=kpi(ids.length,"回答者（全体）")+kpi(n,"集計対象（絞り込み後）")+kpi(Object.keys(q.flags).length,"要確認の回答")+
+    kpi(med==null?"–":Math.round(med/60*10)/10+"分","所要時間（中央値）")+kpi(last?new Date(last).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"–","最新の回答");
+  lines(rows);condTable(rows);mainTable(rows);
+  $("prof").innerHTML=profHTML(rows);$("qc").innerHTML=qcHTML(q);
+}
+function kpi(v,l){return '<div class="kpi"><div class="v">'+esc(v)+'</div><div class="l">'+esc(l)+'</div></div>';}
+
+var SERIES=[];
+(function(){var fr=C.FACTORS[0],co=C.FACTORS[1];
+  var cols=["#4b5563","#a0612b","#7a8a9c","#d29a5c"];
+  fr.levels.forEach(function(fl,i){co.levels.forEach(function(cl,j){SERIES.push({frame:fl,color:cl,label:fl+"・"+cl,stroke:j===0?"#4b5563":"#a0612b",dash:i===0?"":"6 5",marker:i===0?"c":"s"});});});
+})();
+function lines(rows){
+  var dens=C.FACTORS[2].levels,base=C.CONDITIONS.filter(function(c){return !c.f;})[0];
+  $("lineLegend").innerHTML=SERIES.map(function(s){return '<span><svg width="30" height="10" style="vertical-align:-1px;margin-right:5px"><line x1="0" y1="5" x2="30" y2="5" stroke="'+s.stroke+'" stroke-width="2.5" stroke-dasharray="'+s.dash+'"/></svg>'+esc(s.label)+'</span>';}).join("")+(base?'<span><svg width="30" height="10" style="vertical-align:-1px;margin-right:5px"><line x1="0" y1="5" x2="30" y2="5" stroke="#8b939c" stroke-width="1.5" stroke-dasharray="2 3"/></svg>眼鏡なし</span>':'');
+  var W=520,H=280,L=40,R=20,T=16,B=36;
+  var xs=function(i){return L+(i+0.5)*(W-L-R)/dens.length;},ys=function(v){return T+(7-v)/6*(H-T-B);};
+  $("lines").innerHTML=measures().map(function(m){
+    var s='<div><h3>'+esc(m.name)+'</h3><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+esc(m.name)+'の平均">';
+    for(var g=1;g<=7;g++)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+ys(g)+'" y2="'+ys(g)+'" stroke="#eeebe4"/><text x="'+(L-8)+'" y="'+(ys(g)+4)+'" font-size="11" fill="#8b939c" text-anchor="end">'+g+'</text>';
+    dens.forEach(function(d,i){s+='<text x="'+xs(i)+'" y="'+(H-12)+'" font-size="12" fill="#5c6672" text-anchor="middle">'+esc(d)+'</text>';});
+    if(base){var bm=mean(vals(rows,function(r){return r.condition_id===base.id;},m.id));if(bm!=null)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+ys(bm)+'" y2="'+ys(bm)+'" stroke="#8b939c" stroke-width="1.5" stroke-dasharray="2 3"/>';}
+    SERIES.forEach(function(se,k){
+      var pts=dens.map(function(d,i){var v=vals(rows,function(r){return r.frame===se.frame&&r.color===se.color&&r.density===d;},m.id);var mu=mean(v);return mu==null?null:{x:xs(i)+(k-1.5)*3,y:ys(mu),m:mu};});
+      var ok=pts.filter(Boolean);if(!ok.length)return;
+      s+='<polyline fill="none" stroke="'+se.stroke+'" stroke-width="2.5" stroke-dasharray="'+se.dash+'" points="'+ok.map(function(p){return p.x+","+p.y;}).join(" ")+'"/>';
+      ok.forEach(function(p){s+=se.marker==="c"?'<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="'+se.stroke+'"><title>'+esc(se.label)+' '+p.m.toFixed(2)+'</title></circle>':'<rect x="'+(p.x-4)+'" y="'+(p.y-4)+'" width="8" height="8" fill="#fff" stroke="'+se.stroke+'" stroke-width="2"><title>'+esc(se.label)+' '+p.m.toFixed(2)+'</title></rect>';});
+    });
+    return s+'</svg></div>';
+  }).join("");
+}
+function heat(v){if(v==null)return "";var t=Math.max(0,Math.min(1,(v-1)/6));return "background:rgba(36,54,75,"+(0.06+t*0.32).toFixed(3)+")";}
+function condTable(rows){
+  var ms=measures();
+  var h='<table><thead><tr><th>条件</th><th>n</th>'+ms.map(function(m){return '<th>'+esc(m.name)+'</th>';}).join("")+'</tr></thead><tbody>';
+  C.CONDITIONS.forEach(function(c){
+    var nn=vals(rows,function(r){return r.condition_id===c.id;},ms[0].id).length;
+    h+='<tr><td>'+esc(c.label)+'</td><td>'+nn+'</td>'+ms.map(function(m){var v=vals(rows,function(r){return r.condition_id===c.id;},m.id),mu=mean(v);return '<td class="heat" style="'+heat(mu)+'">'+f2(mu)+' <span class="sd">('+f2(sd(v))+')</span></td>';}).join("")+'</tr>';
+  });
+  $("condTable").innerHTML=h+'</tbody></table>';
+}
+function mainTable(rows){
+  var ms=measures(),glasses=rows.filter(function(r){return r.frame&&r.frame!=="なし";});
+  var h='<table><thead><tr><th>要因</th><th>水準</th>'+ms.map(function(m){return '<th>'+esc(m.name)+'</th>';}).join("")+'</tr></thead><tbody>';
+  C.FACTORS.forEach(function(f){
+    f.levels.forEach(function(l,i){
+      h+='<tr><td>'+(i===0?esc(f.label):'')+'</td><td style="text-align:left">'+esc(l)+'</td>'+ms.map(function(m){var mu=mean(vals(glasses,function(r){return r[f.id]===l;},m.id));return '<td class="heat" style="'+heat(mu)+'">'+f2(mu)+'</td>';}).join("")+'</tr>';
+    });
+  });
+  var base=C.CONDITIONS.filter(function(c){return !c.f;})[0];
+  if(base)h+='<tr><td>基準</td><td style="text-align:left">'+esc(base.label)+'</td>'+ms.map(function(m){var mu=mean(vals(rows,function(r){return r.condition_id===base.id;},m.id));return '<td class="heat" style="'+heat(mu)+'">'+f2(mu)+'</td>';}).join("")+'</tr>';
+  $("mainTable").innerHTML=h+'</tbody></table><div class="note">要因の効果の検定は、横長CSVを使って3要因の反復測定分散分析（フレーム×色×濃さ）で行ってください。</div>';
+}
+function profHTML(rows){
+  var by={};rows.forEach(function(r){by[r.rid]=r;});var ppl=Object.keys(by).map(function(k){return by[k];});
+  var h="";
+  C.PROFILE.forEach(function(f){
+    h+='<div style="margin:6px 0 12px"><div class="sub" style="margin-bottom:4px">'+esc(f.label)+'</div><div class="bars">';
+    var max=1;var cnt=f.options.map(function(o){var c=ppl.filter(function(p){return p[f.id]===o;}).length;if(c>max)max=c;return c;});
+    f.options.forEach(function(o,i){h+='<div class="row"><span>'+esc(o)+'</span><span class="track"><i style="width:'+(cnt[i]/max*100)+'%"></i></span><span>'+cnt[i]+'人</span></div>';});
+    h+='</div></div>';
+  });
+  return h;
+}
+function qcHTML(q){
+  var ids=Object.keys(q.flags);
+  if(!ids.length)return '<p class="sub">該当する回答はありません。</p>';
+  return '<table><thead><tr><th>回答ID</th><th>理由</th><th>開始</th></tr></thead><tbody>'+ids.map(function(id){var r=q.by[id][0];return '<tr><td>'+esc(id)+'</td><td class="flag" style="text-align:left">'+esc(q.flags[id])+'</td><td>'+esc(String(r.started_at||"").replace("T"," ").slice(0,16))+'</td></tr>';}).join("")+'</tbody></table>';
+}
+
+/* ---- CSV ---- */
+function csvCell(v){v=v==null?"":String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function toCSV(head,rows){return "﻿"+[head.map(csvCell).join(",")].concat(rows.map(function(r){return r.map(csvCell).join(",");})).join("\r\n");}
+function longCSV(rows){
+  var head=[];rows.forEach(function(r){Object.keys(r).forEach(function(k){if(head.indexOf(k)<0)head.push(k);});});
+  return toCSV(head,rows.map(function(r){return head.map(function(h){return r[h];});}));
+}
+function wideCSV(rows){
+  var by={};rows.forEach(function(r){(by[r.rid]=by[r.rid]||[]).push(r);});
+  var ms=measures().map(function(m){return m.id;});
+  var head=["rid"].concat(C.PROFILE.map(function(f){return f.id;}),["duration_sec"]);
+  C.CONDITIONS.forEach(function(c){ms.forEach(function(m){head.push(c.id+"_"+m);});});
+  var out=Object.keys(by).map(function(rid){
+    var rs=by[rid],r0=rs[0],line=[rid].concat(C.PROFILE.map(function(f){return r0[f.id];}),[r0.duration_sec]);
+    C.CONDITIONS.forEach(function(c){var r=rs.filter(function(z){return z.condition_id===c.id;})[0];ms.forEach(function(m){line.push(r?r[m]:"");});});
+    return line;
+  });
+  return toCSV(head,out);
+}
+function download(text,name){var b=new Blob([text],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
+
+start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f0">
+<meta name="robots" content="noindex">
+<title>印象調査</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f5f0; --card:#ffffff; --ink:#1d2530; --sub:#5c6672; --mute:#8b939c;
+  --line:#e3e0d8; --navy:#24364b; --navy-2:#3b5573; --navy-soft:#e8edf3;
+  --warn:#a3452f; --ok:#2f6b4f; --radius:14px;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;
+  --sans:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:20px 18px 64px}
+.testbar{background:#fff4d6;color:#6b4e00;font-size:13px;text-align:center;padding:6px 12px;border-bottom:1px solid #eedca6}
+header.site{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0 18px;border-bottom:1px solid var(--line);margin-bottom:28px}
+header.site .brand{font-family:var(--serif);font-weight:700;letter-spacing:.08em;font-size:15px}
+header.site .org{font-size:12px;color:var(--mute);text-align:right}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(24px,5.4vw,34px);line-height:1.45;letter-spacing:.04em;margin:0 0 14px}
+h2{font-family:var(--serif);font-weight:700;font-size:20px;letter-spacing:.04em;margin:0 0 12px}
+p{margin:0 0 14px}
+.lead{color:var(--sub);font-size:15px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
+.chip{background:var(--navy-soft);color:var(--navy);font-size:13px;padding:4px 12px;border-radius:999px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 20px;margin-bottom:18px}
+.card h3{font-size:15px;margin:0 0 8px;font-weight:700}
+.card ul{margin:0;padding-left:1.2em}
+.card li{margin:4px 0;font-size:15px}
+.fine{font-size:13px;color:var(--sub)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 28px;border-radius:999px;border:0;background:var(--navy);color:#fff;font-weight:700;letter-spacing:.06em;cursor:pointer;transition:background .15s,opacity .15s}
+.btn:hover{background:var(--navy-2)}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.btn.block{width:100%}
+.btn.ghost{background:transparent;color:var(--navy);border:1px solid var(--navy)}
+.actions{margin-top:22px}
+.err{color:var(--warn);font-size:14px;margin-top:10px;min-height:1.4em}
+label.agree{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;cursor:pointer}
+label.agree input{width:22px;height:22px;margin-top:3px;accent-color:var(--navy);flex:none}
+.field{margin-bottom:24px}
+.field .q{font-weight:700;margin-bottom:10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt span{display:inline-block;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:15px;cursor:pointer;transition:all .12s}
+.opt input:checked + span{background:var(--navy);border-color:var(--navy);color:#fff}
+.opt input:focus-visible + span{outline:3px solid #9db4cf;outline-offset:2px}
+/* progress */
+.progress{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 12px;margin:-8px 0 14px}
+.progress .row{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:6px}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--navy);width:0;transition:width .3s}
+/* trial */
+.trial{display:grid;gap:22px}
+.stim{background:#e9ecef;border-radius:var(--radius);overflow:hidden;aspect-ratio:800/1132;max-height:64vh;margin:0 auto;width:100%;display:flex;align-items:center;justify-content:center}
+.stim img,.stim svg{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:719px){
+  .stim{position:sticky;top:46px;z-index:4;max-height:40vh;aspect-ratio:auto;height:40vh;box-shadow:0 6px 14px -10px rgba(0,0,0,.35)}
+  .stim img,.stim svg{object-fit:contain;background:#e9ecef}
+}
+@media (min-width:720px){
+  .wrap.wide{max-width:1040px}
+  .trial{grid-template-columns:minmax(300px,400px) 1fr;align-items:start}
+  .stim{position:sticky;top:64px}
+}
+.instr{font-size:15px;color:var(--sub);margin-bottom:6px}
+.legend{display:grid;grid-template-columns:repeat(7,1fr);font-size:10.5px;color:var(--mute);text-align:center;margin:8px 0 2px;line-height:1.3}
+.sd{padding:14px 0 16px;border-bottom:1px solid var(--line)}
+.sd:last-of-type{border-bottom:0}
+.sd .ends{display:flex;justify-content:space-between;font-weight:500;font-size:15px;margin-bottom:8px;gap:12px}
+.sd .ends span:last-child{text-align:right}
+.scale{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;position:relative}
+.scale::before{content:"";position:absolute;left:7%;right:7%;top:50%;height:1px;background:var(--line);z-index:0}
+.pt{position:relative;z-index:1;display:flex;justify-content:center}
+.pt input{position:absolute;opacity:0;pointer-events:none}
+.pt span{width:34px;height:34px;border-radius:50%;border:1.5px solid #b9c1ca;background:var(--card);cursor:pointer;transition:all .12s;display:block}
+.pt.c span{width:28px;height:28px;margin:3px 0}
+.pt input:checked + span{background:var(--navy);border-color:var(--navy);box-shadow:0 0 0 4px var(--navy-soft)}
+.pt input:focus-visible + span{outline:3px solid #9db4cf;outline-offset:2px}
+.sd.missing .ends{color:var(--warn)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:8px 18px 6px}
+.panel.check{margin-top:16px;background:#fbfaf7}
+.panel .ptitle{font-size:13px;color:var(--mute);letter-spacing:.06em;padding-top:10px}
+.done{text-align:center;padding-top:30px}
+.done .mark{width:64px;height:64px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:30px}
+.hide{display:none!important}
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.blocknote{background:var(--navy-soft);color:var(--navy);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:4px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<div id="testbar" class="testbar hide">テストモード（回答は送信されません）</div>
+<div class="wrap" id="wrap">
+  <header class="site">
+    <div class="brand">EYEWEAR STUDY</div>
+    <div class="org" id="org"></div>
+  </header>
+  <main id="app" aria-live="polite"></main>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+"use strict";
+var C = window.SURVEY_CONFIG;
+var app = document.getElementById("app");
+var wrap = document.getElementById("wrap");
+var TEST = !C.ENDPOINT;
+var KEY = "eyewear_survey_state_v2";
+if (TEST) document.getElementById("testbar").classList.remove("hide");
+document.getElementById("org").textContent = C.ORG;
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function uid(){ var a=new Uint8Array(8); (window.crypto||window.msCrypto).getRandomValues(a); return Array.prototype.map.call(a,function(b){return ("0"+b.toString(16)).slice(-2);}).join(""); }
+function shuffle(arr){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+function save(){ try{ sessionStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ var v=sessionStorage.getItem(KEY); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function top(){ window.scrollTo(0,0); }
+
+/* ---------- 状態 ---------- */
+var S = load();
+if (!S) {
+  var trials = shuffle(C.CONDITIONS).map(function(c){ return {cid:c.id}; });
+  S = { rid: uid(), step: "intro", started_at: null, profile: {}, trials: trials, idx: 0, answers: [], sent: false };
+}
+
+function cond(cid){ return C.CONDITIONS.filter(function(c){return c.id===cid;})[0]||null; }
+function qids(){ return C.ITEMS.map(function(i){return i.id;}).concat(C.CHECK?[C.CHECK.id]:[]); }
+
+/* ---------- 仮イラスト ---------- */
+function face(ph){
+  ph = ph || {};
+  var tint = ph.tint==null?0.6:ph.tint, sw = ph.thin?3:7.5, frame = ph.frame||"none";
+  var lens = "rgba(26,30,36,"+tint+")", fc = "#1b1f24";
+  var g = "";
+  if (frame==="square"){
+    g = '<rect x="128" y="226" width="66" height="44" rx="9" fill="'+lens+'" stroke="'+fc+'" stroke-width="'+sw+'"/>'+
+        '<rect x="206" y="226" width="66" height="44" rx="9" fill="'+lens+'" stroke="'+fc+'" stroke-width="'+sw+'"/>'+
+        '<path d="M194 240 Q200 234 206 240" fill="none" stroke="'+fc+'" stroke-width="'+Math.max(2.5,sw-2)+'"/>'+
+        '<path d="M128 236 L108 240 M272 236 L292 240" stroke="'+fc+'" stroke-width="'+Math.max(2.5,sw-2)+'"/>';
+  } else if (frame==="round"){
+    g = '<circle cx="161" cy="248" r="29" fill="'+lens+'" stroke="'+fc+'" stroke-width="'+sw+'"/>'+
+        '<circle cx="239" cy="248" r="29" fill="'+lens+'" stroke="'+fc+'" stroke-width="'+sw+'"/>'+
+        '<path d="M190 244 Q200 237 210 244" fill="none" stroke="'+fc+'" stroke-width="'+Math.max(2.5,sw-2)+'"/>'+
+        '<path d="M132 242 L108 240 M268 242 L292 240" stroke="'+fc+'" stroke-width="'+Math.max(2.5,sw-2)+'"/>';
+  } else if (frame==="wrap"){
+    g = '<path d="M112 238 Q200 205 288 238 L282 270 Q244 286 206 270 L200 262 L194 270 Q156 286 118 270 Z" fill="'+lens+'" stroke="'+fc+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+  }
+  return '<svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="仮の人物イラスト">'+
+    '<rect width="400" height="500" fill="#e6e9ed"/>'+
+    '<path d="M40 500 Q60 400 150 380 L250 380 Q340 400 360 500 Z" fill="#24364b"/>'+
+    '<path d="M168 380 L200 430 L232 380 Z" fill="#dfe8f2"/><path d="M193 395 L200 470 L207 395 Z" fill="#1b2838"/>'+
+    '<rect x="172" y="330" width="56" height="56" fill="#d9b493"/>'+
+    '<ellipse cx="108" cy="258" rx="13" ry="24" fill="#d9b493"/><ellipse cx="292" cy="258" rx="13" ry="24" fill="#d9b493"/>'+
+    '<ellipse cx="200" cy="250" rx="92" ry="112" fill="#e6c4a3"/>'+
+    '<path d="M104 196 Q110 118 200 112 Q290 118 296 196 L296 206 L104 206 Z" fill="#24364b"/>'+
+    '<path d="M96 204 Q200 186 304 204 Q306 218 300 222 Q200 206 100 222 Q94 218 96 204 Z" fill="#17222f"/>'+
+    '<circle cx="200" cy="160" r="13" fill="#c9a54a"/>'+
+    '<path d="M136 226 Q160 216 184 224 M216 224 Q240 216 264 226" stroke="#4a3b31" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+    '<ellipse cx="161" cy="249" rx="15" ry="8" fill="#fff"/><circle cx="161" cy="249" r="6.5" fill="#2b211b"/>'+
+    '<ellipse cx="239" cy="249" rx="15" ry="8" fill="#fff"/><circle cx="239" cy="249" r="6.5" fill="#2b211b"/>'+
+    '<path d="M200 262 L194 292 Q200 297 207 293" stroke="#b98d6c" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+    '<path d="M176 322 Q200 330 224 322" stroke="#a86d5a" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+    g +
+    '<rect x="300" y="466" width="88" height="24" rx="12" fill="rgba(255,255,255,.85)"/>'+
+    '<text x="344" y="483" font-size="13" text-anchor="middle" fill="#5c6672" font-family="sans-serif">仮画像</text>'+
+    '</svg>';
+}
+function stimHTML(c){
+  if (c.image) return '<img src="'+esc(c.image)+'" alt="評価する人物の画像" decoding="async">';
+  return face(c.ph);
+}
+function preload(){
+  C.CONDITIONS.forEach(function(c){ if(c.image){ var i=new Image(); i.src=c.image; } });
+}
+
+/* ---------- 画面 ---------- */
+function render(){
+  wrap.classList.toggle("wide", S.step==="trial");
+  ({intro:intro, consent:consent, profile:profile, guide:guide, trial:trial, send:send, done:done, stop:stop}[S.step] || intro)();
+}
+function go(step){ S.step=step; save(); render(); top(); }
+
+function intro(){
+  app.innerHTML =
+    '<h1>'+esc(C.TITLE)+'</h1>'+
+    '<p class="lead">屋外で働く警備員のためのサングラスをデザインする研究の一環として、サングラスをかけた警備員の「見た目の印象」をおうかがいする調査です。</p>'+
+    '<div class="meta"><span class="chip">所要時間 約'+C.MINUTES+'分</span><span class="chip">匿名</span><span class="chip">スマートフォン可</span></div>'+
+    '<div class="card"><h3>回答の流れ</h3><ul>'+
+    '<li>調査の説明と同意</li><li>年代などの簡単な質問（3問）</li>'+
+    '<li>人物画像を1枚ずつ見て、印象を4つの項目で回答（'+S.trials.length+'枚）</li></ul></div>'+
+    '<div class="actions"><button class="btn block" id="next">はじめる</button></div>';
+  document.getElementById("next").onclick=function(){ go("consent"); };
+}
+
+function consent(){
+  app.innerHTML =
+    '<h2>調査へのご協力のお願い</h2>'+
+    '<div class="card"><h3>目的</h3><p class="fine" style="margin:0">長時間屋外で勤務する警備員のための紫外線防護眼鏡のデザイン要件を明らかにするため、サングラスのレンズの濃さやフレームの形が、警備員の印象にどう影響するかを調べます。</p></div>'+
+    '<div class="card"><h3>内容</h3><ul>'+
+    '<li>表示される人物画像は、生成AIで作成した架空の人物です。実在の人物ではありません。</li>'+
+    '<li>各画像の印象について、7段階で回答していただきます。正解・不正解はありません。</li></ul></div>'+
+    '<div class="card"><h3>個人情報とデータの取り扱い</h3><ul>'+
+    '<li>氏名・メールアドレスなど、個人を特定できる情報はおうかがいしません。</li>'+
+    '<li>回答は研究の目的にのみ使用し、統計的に処理して公表します。</li>'+
+    '<li>回答は匿名のため、送信後に特定の回答を取り消すことはできません。</li></ul></div>'+
+    '<div class="card"><h3>参加について</h3><ul>'+
+    '<li>参加は任意です。18歳以上の方を対象としています。</li>'+
+    '<li>途中でやめたい場合は、画面を閉じてください。最後まで進まなければ回答は送信されません。</li>'+
+    '<li>参加しないことによる不利益は一切ありません。</li></ul></div>'+
+    '<div class="card"><h3>研究者</h3><p class="fine" style="margin:0">'+esc(C.ORG)+'<br>'+esc(C.RESEARCHER)+'<br>指導教員：'+esc(C.SUPERVISOR)+'<br>お問い合わせ：'+esc(C.CONTACT)+'</p></div>'+
+    '<label class="agree"><input type="checkbox" id="ok"><span>上記の説明を読み、<b>18歳以上</b>であり、調査への参加に同意します。</span></label>'+
+    '<div class="actions"><button class="btn block" id="next" disabled>同意して進む</button></div>';
+  var ok=document.getElementById("ok"), nx=document.getElementById("next");
+  ok.onchange=function(){ nx.disabled=!ok.checked; };
+  nx.onclick=function(){ if(!ok.checked) return; S.started_at=new Date().toISOString(); go("profile"); };
+}
+
+function profile(){
+  var h='<h2>あなたについて</h2><p class="lead">集計に使うための質問です（3問）。</p>';
+  C.PROFILE.forEach(function(f){
+    h+='<div class="field" data-f="'+f.id+'"><div class="q">'+esc(f.label)+'</div><div class="opts">';
+    f.options.forEach(function(o){
+      h+='<label class="opt"><input type="radio" name="'+f.id+'" value="'+esc(o)+'"'+(S.profile[f.id]===o?' checked':'')+'><span>'+esc(o)+'</span></label>';
+    });
+    h+='</div></div>';
+  });
+  h+='<div class="hp" aria-hidden="true"><input type="text" id="hp" tabindex="-1" autocomplete="off"></div>';
+  h+='<div class="err" id="err"></div><div class="actions"><button class="btn block" id="next">次へ</button></div>';
+  app.innerHTML=h;
+  app.querySelectorAll("input[type=radio]").forEach(function(r){ r.onchange=function(){ S.profile[r.name]=r.value; save(); }; });
+  document.getElementById("next").onclick=function(){
+    var miss=C.PROFILE.filter(function(f){return !S.profile[f.id];});
+    if(miss.length){ document.getElementById("err").textContent="未回答の質問があります："+miss.map(function(f){return f.label;}).join("、"); return; }
+    S.hp=document.getElementById("hp").value||"";
+    go("guide");
+  };
+}
+
+function guide(){
+  var demo = C.ITEMS[0];
+  app.innerHTML =
+    '<h2>回答のしかた</h2>'+
+    '<p>これから人物の画像が1枚ずつ表示されます。<b>この人が警備員として目の前にいる</b>と想像して、印象に最も近いところを選んでください。</p>'+
+    '<div class="panel" style="margin:18px 0 10px"><div class="ptitle">例</div>'+
+    legend()+
+    '<div class="sd"><div class="ends"><span>'+esc(demo.left)+'</span><span>'+esc(demo.right)+'</span></div>'+scale("demo",null,3)+'</div></div>'+
+    '<p class="fine">左右の言葉のどちらに近いかを選びます。真ん中は「どちらでもない」です。言葉の左右は項目ごとに入れ替わっているので、よく読んで回答してください。似た画像が続きますが、1枚ずつ、深く考えず直感で回答してください。</p>'+
+    '<div class="actions"><button class="btn block" id="next">回答をはじめる</button></div>';
+  document.getElementById("next").onclick=function(){ go("trial"); };
+}
+
+function legend(){
+  return '<div class="legend" aria-hidden="true"><span>非常に</span><span>かなり</span><span>やや</span><span>どちらでもない</span><span>やや</span><span>かなり</span><span>非常に</span></div>';
+}
+function scale(name, val, demoPick, small){
+  var h='<div class="scale" role="radiogroup">';
+  for(var i=1;i<=7;i++){
+    var chk = (val===i)||(demoPick===i) ? " checked" : "";
+    h+='<label class="pt'+(small?' c':'')+'"><input type="radio" name="'+name+'" value="'+i+'"'+chk+(demoPick?' disabled':'')+' aria-label="'+i+'"><span></span></label>';
+  }
+  return h+'</div>';
+}
+
+function trial(){
+  if (S.idx>=S.trials.length){ go("send"); return; }
+  var t=S.trials[S.idx], c=cond(t.cid);
+  var a=S.answers[S.idx] || (S.answers[S.idx]={cid:t.cid, order:S.idx+1, raw:{}, shown_at:Date.now()});
+  if(!a.shown_at) a.shown_at=Date.now();
+  var pct = Math.round(S.idx/S.trials.length*100);
+  var h='<div class="progress"><div class="row"><span>印象の評価</span><span>'+(S.idx+1)+' / '+S.trials.length+'</span></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
+  h+='<div class="trial"><div class="stim">'+stimHTML(c)+'</div><div>';
+  h+='<p class="instr">この人物が警備員として目の前にいるとしたら、どのような印象ですか。</p>';
+  h+='<div class="panel">'+legend();
+  C.ITEMS.forEach(function(it){
+    h+='<div class="sd" data-q="'+it.id+'"><div class="ends"><span>'+esc(it.left)+'</span><span>'+esc(it.right)+'</span></div>'+scale(it.id, a.raw[it.id])+'</div>';
+  });
+  h+='</div>';
+  if(C.CHECK) h+='<div class="panel check"><div class="ptitle">見え方について</div><div class="sd" data-q="'+C.CHECK.id+'"><p style="margin:8px 0 10px;font-weight:500">'+esc(C.CHECK.text)+'</p>'+
+     '<div class="ends" style="font-size:13px;color:var(--sub)"><span>'+esc(C.CHECK.left)+'</span><span>'+esc(C.CHECK.right)+'</span></div>'+scale(C.CHECK.id, a.raw[C.CHECK.id], null, true)+'</div></div>';
+  h+='<div class="err" id="err"></div><div class="actions"><button class="btn block" id="next">'+(S.idx+1===S.trials.length?'回答を送信する':'次の画像へ')+'</button></div>';
+  h+='</div></div>';
+  app.innerHTML=h;
+  app.querySelectorAll(".scale input").forEach(function(r){
+    r.onchange=function(){ a.raw[r.name]=+r.value; var row=r.closest(".sd"); if(row) row.classList.remove("missing"); save(); };
+  });
+  document.getElementById("next").onclick=function(){
+    var ids=qids();
+    var miss=ids.filter(function(id){return !a.raw[id];});
+    app.querySelectorAll(".sd").forEach(function(row){ row.classList.toggle("missing", miss.indexOf(row.getAttribute("data-q"))>=0); });
+    if(miss.length){
+      document.getElementById("err").textContent="未回答の項目があります（"+miss.length+"か所）。赤字の項目を選んでください。";
+      var first=app.querySelector(".sd.missing"); if(first) first.scrollIntoView({behavior:"smooth",block:"center"});
+      return;
+    }
+    a.rt_ms = Date.now()-a.shown_at;
+    S.idx++; save();
+    if(S.idx>=S.trials.length) go("send"); else { render(); top(); }
+  };
+}
+
+/* ---------- 送信 ---------- */
+function buildRows(){
+  var fin=new Date().toISOString();
+  var dur=S.started_at? Math.round((Date.parse(fin)-Date.parse(S.started_at))/1000):"";
+  return S.answers.map(function(a){
+    var c=cond(a.cid), row={
+      rid:S.rid, started_at:S.started_at, finished_at:fin, duration_sec:dur,
+      order:a.order, condition_id:a.cid, condition_label:c?c.label:"",
+      rt_ms:a.rt_ms||""
+    };
+    C.FACTORS.forEach(function(f){ row[f.id] = c && c.f ? c.f[f.id] : "なし"; });
+    C.PROFILE.forEach(function(f){ row[f.id]=S.profile[f.id]||""; });
+    C.ITEMS.forEach(function(it){
+      var raw=a.raw[it.id], sc= it.positive==="left" ? 8-raw : raw;
+      row[it.id+"_raw"]=raw; row[it.id]=sc;
+    });
+    if(C.CHECK) row[C.CHECK.id]=a.raw[C.CHECK.id];
+    row.user_agent=(navigator.userAgent||"").slice(0,180);
+    return row;
+  });
+}
+function send(){
+  app.innerHTML='<div class="done"><h2>回答を送信しています…</h2><p class="lead">画面を閉じずにお待ちください。</p><div class="err" id="err"></div><div class="actions"><button class="btn hide" id="retry">もう一度送信する</button></div></div>';
+  var rows=buildRows();
+  var payload={rid:S.rid, hp:S.hp||"", rows:rows};
+  function ok(){ S.sent=true; if(!TEST){ try{ localStorage.setItem("eyewear_submitted","1"); }catch(e){} } go("done"); }
+  function fail(){
+    document.getElementById("err").textContent="送信できませんでした。通信状況を確認して、もう一度お試しください。";
+    var b=document.getElementById("retry"); b.classList.remove("hide"); b.onclick=send;
+  }
+  if(TEST){
+    try{ var k="eyewear_test_responses"; var all=JSON.parse(localStorage.getItem(k)||"[]"); localStorage.setItem(k, JSON.stringify(all.concat(rows))); }catch(e){}
+    setTimeout(ok, 600); return;
+  }
+  fetch(C.ENDPOINT,{method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(payload)})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if(j && j.ok) ok(); else fail(); })
+    .catch(function(){
+      // 応答が読めない環境でも、送信自体は成功している場合がある → no-cors で再送はせず失敗表示
+      fail();
+    });
+}
+function done(){
+  app.innerHTML='<div class="done"><div class="mark" aria-hidden="true">✓</div><h2>ご協力ありがとうございました</h2>'+
+    '<p class="lead">回答は正しく送信されました。この画面を閉じて終了してください。</p>'+
+    (TEST?'<p class="fine">（テストモードのため、回答はこの端末にのみ保存されました）</p><div class="actions"><button class="btn ghost" id="again">テストをもう一度</button></div>':'')+
+    '</div>';
+  try{ sessionStorage.removeItem(KEY); }catch(e){}
+  var ag=document.getElementById("again"); if(ag) ag.onclick=function(){ location.reload(); };
+}
+function stop(){ intro(); }
+
+preload();
+var already=false; try{ already = !TEST && localStorage.getItem("eyewear_submitted")==="1"; }catch(e){}
+if (S.step==="done" || S.sent || already) { S.step="done"; }
+render();
+})();
+</script>
+</body>
+</html>
