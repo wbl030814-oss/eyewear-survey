@@ -11,7 +11,7 @@ window.SURVEY_CONFIG = {
   ORG: "拓殖大学大学院 工学研究科 デザイン学専攻",
   RESEARCHER: "王 宝羅（博士前期課程1年）",
   SUPERVISOR: "工学部 教授 アルバレス・ハイメ",
-  CONTACT: "【要記入：問い合わせ先メールアドレス】",
+  CONTACT: "wbl030814@gmail.com",
   MINUTES: 5,
 
   /* ③ 印象評価の項目（SD法・7段階、4項目）
