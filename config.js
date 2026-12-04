@@ -4,7 +4,7 @@
 window.SURVEY_CONFIG = {
 
   /* ① Google Apps Script の「ウェブアプリURL」を貼る。空のままだとテストモード（送信しない） */
-  ENDPOINT: "",
+  ENDPOINT: "https://script.google.com/macros/s/AKfycbwAY7hZ9hPxPJvCZ0zGzi0iisvbfx9nLDl0m7l5XrMQfW8O0f31I-9x6vzdWbC7mwM-3Q/exec",
 
   /* ② 調査の基本情報 */
   TITLE: "警備員のサングラス着用に関する印象調査",
