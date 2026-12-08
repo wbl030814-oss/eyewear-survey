@@ -17,10 +17,9 @@ window.SURVEY_CONFIG = {
   /* ③ 印象評価の項目（SD法・7段階、4項目）
      positive：望ましい側（"left" か "right"）。集計では望ましい側＝7点に換算する */
   ITEMS: [
-    { id: "q1", name: "親しみやすさ", left: "親しみやすい", right: "近寄りがたい", positive: "left"  },
     { id: "q2", name: "穏やかさ",     left: "威圧的な",     right: "穏やかな",     positive: "right" },
     { id: "q3", name: "信頼感",       left: "信頼できる",   right: "信頼できない", positive: "left"  },
-    { id: "q4", name: "真面目さ",     left: "軽薄な",       right: "真面目な",     positive: "right" }
+    { id: "q4", name: "真面目さ",     left: "不真面目な",       right: "真面目な",     positive: "right" }
   ],
 
   /* ④ 操作確認（目が見えるか）を聞く場合は、下の null を消して // を外す */
