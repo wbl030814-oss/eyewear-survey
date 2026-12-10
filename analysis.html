@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>詳細分析｜印象調査</title>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1d2530;--sub:#5c6672;--mute:#8b939c;--line:#e3e0d8;--navy:#24364b;--warn:#a3452f;--sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 22px 70px}
+h1{font-size:24px;margin:0}
+h2{font-size:18px;margin:0 0 4px}
+.sub{color:var(--sub);font-size:13px;margin:2px 0 8px}
+header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+a{color:var(--navy)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:520px;margin:30px auto}
+input,select,button{font:inherit}
+input[type=password]{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:8px 0 12px}
+select{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:#fff;max-width:100%}
+.btn{height:38px;padding:0 18px;border-radius:999px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:18px}
+.tools label{display:flex;gap:6px;align-items:center;color:var(--sub);font-size:13px}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:140px}
+.kpi b{font-size:24px;display:block;line-height:1.2}
+.kpi span{color:var(--sub);font-size:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px;width:100%}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+th{background:#faf9f6;color:var(--sub);font-weight:500;font-size:12px}
+.sig{font-weight:700;color:var(--navy)}
+.neg{color:var(--warn)}
+.note{font-size:12px;color:var(--mute)}
+.err{color:var(--warn)}
+.hide{display:none!important}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:900px){.row2{grid-template-columns:1fr}}
+.res{font-size:15px;margin:8px 0}
+svg text{font-family:var(--sans)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div><h1>詳細分析</h1><div class="sub" id="ttl"></div></div><div><a href="results.html">← 集計画面へ</a></div></header>
+
+  <div id="login" class="box">
+    <b>データの読み込み</b>
+    <div id="pwbox"><p class="sub">Apps Script に設定したパスワード</p>
+      <input type="password" id="key" autocomplete="current-password"><button class="btn" id="enter">表示する</button></div>
+    <p class="sub" style="margin-top:14px">または、集計画面からダウンロードしたCSV（縦長）を読み込む</p>
+    <input type="file" id="file" accept=".csv">
+    <div class="err" id="lerr"></div>
+  </div>
+
+  <div id="main" class="hide">
+    <div class="tools" id="tools"></div>
+    <div class="kpis" id="kpis"></div>
+    <div id="fixed"></div>
+    <div class="card" id="explorer">
+      <h2>変数を選んで関係を調べる</h2>
+      <div class="sub">回答者は13枚を評価しているため、データは独立ではありません。そのため、検定は「回答者ごとの値」または「個人内」で行います。</div>
+      <div class="tools" style="border:0;padding:0;margin:8px 0">
+        <label>X <select id="xs"></select></label>
+        <label>Y <select id="ys"></select></label>
+        <label>評価・条件どうしの単位
+          <select id="un"><option value="within">個人内（推奨）</option><option value="cond">条件ごとの平均（記述のみ）</option></select></label>
+      </div>
+      <div id="exOut"></div>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+"use strict";
+var C=window.SURVEY_CONFIG||{},$=function(i){return document.getElementById(i);};
+var RAW=[],ROWS=[],BY={},PIDS=[],BYC={},BYCOND={},FILTER={},EXCL=true,MIN_SEC=60;
+$("ttl").textContent=C.TITLE||"";
+
+/* ===== 基本関数 ===== */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function num(v){if(v===""||v==null)return null;var n=Number(v);return isFinite(n)?n:null;}
+function nn(v){return v!=null&&typeof v==="number"&&isFinite(v);}
+function f2(x){return nn(x)?x.toFixed(2):"–";}
+function signed(x){return nn(x)?(x>0?"+":"")+x.toFixed(2):"–";}
+function fp(p){return p==null?"–":(p<0.001?"<.001":p.toFixed(3).replace(/^0/,""));}
+function sg(p){return p!=null&&p<0.05?"sig":"";}
+function fmt(v){return String(Math.round(v*100)/100);}
+function note(s){return '<p class="sub">'+esc(s)+'</p>';}
+function card(t,s,b){return '<div class="card"><h2>'+t+'</h2>'+(s?'<div class="sub">'+s+'</div>':'')+b+'</div>';}
+function mean(a){if(!a.length)return null;var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s/a.length;}
+function sd(a){if(a.length<2)return null;var m=mean(a),s=0;for(var i=0;i<a.length;i++)s+=(a[i]-m)*(a[i]-m);return Math.sqrt(s/(a.length-1));}
+
+/* ===== 確率分布 ===== */
+function lgamma(x){var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];var y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);var s=1.000000000190015;for(var j=0;j<6;j++){y+=1;s+=c[j]/y;}return -t+Math.log(2.5066282746310005*s/x);}
+function betacf(a,b,x){var FP=1e-300,qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<FP)d=FP;d=1/d;var h=d;
+  for(var m=1;m<=200;m++){var m2=2*m,aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<FP)d=FP;c=1+aa/c;if(Math.abs(c)<FP)c=FP;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<FP)d=FP;c=1+aa/c;if(Math.abs(c)<FP)c=FP;d=1/d;var del=d*c;h*=del;if(Math.abs(del-1)<3e-12)break;}
+  return h;}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;var bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;}
+function pT(t,df){if(!isFinite(t)||df<1)return null;return ibeta(df/(df+t*t),df/2,0.5);}
+function pF(F,d1,d2){if(!isFinite(F)||F<0||d1<1||d2<1)return null;return ibeta(d2/(d2+d1*F),d2/2,d1/2);}
+function tCrit(df){var lo=0,hi=60;for(var i=0;i<60;i++){var mid=(lo+hi)/2;if(pT(mid,df)>0.05)lo=mid;else hi=mid;}return (lo+hi)/2;}
+
+/* ===== 検定 ===== */
+function holm(ps){var idx=[];ps.forEach(function(p,i){if(p!=null)idx.push({p:p,i:i});});idx.sort(function(a,b){return a.p-b.p;});
+  var m=idx.length,out=ps.map(function(){return null;}),run=0;idx.forEach(function(o,k){run=Math.max(run,Math.min(1,(m-k)*o.p));out[o.i]=run;});return out;}
+function rank(a){var idx=a.map(function(v,i){return [v,i];}).sort(function(x,y){return x[0]-y[0];}),r=new Array(a.length),i=0;
+  while(i<idx.length){var j=i;while(j+1<idx.length&&idx[j+1][0]===idx[i][0])j++;var rk=(i+j)/2+1;for(var k=i;k<=j;k++)r[idx[k][1]]=rk;i=j+1;}return r;}
+function pearson(x,y){var n=x.length;if(n<3)return null;var mx=mean(x),my=mean(y),sxy=0,sxx=0,syy=0;
+  for(var i=0;i<n;i++){var dx=x[i]-mx,dy=y[i]-my;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy;}
+  if(!sxx||!syy)return null;return Math.max(-1,Math.min(1,sxy/Math.sqrt(sxx*syy)));}
+function fisherCI(r,n){if(n<=4||Math.abs(r)>=1)return [null,null];var z=0.5*Math.log((1+r)/(1-r)),se=1/Math.sqrt(n-3);return [Math.tanh(z-1.96*se),Math.tanh(z+1.96*se)];}
+function oneSample(d){var o={n:d.length,m:null,sd:null,t:null,df:null,p:null,dz:null,lo:null,hi:null};
+  if(d.length<3)return o;o.m=mean(d);o.sd=sd(d);if(!o.sd)return o;
+  var se=o.sd/Math.sqrt(d.length);o.t=o.m/se;o.df=d.length-1;o.p=pT(o.t,o.df);o.dz=o.m/o.sd;var tc=tCrit(o.df);o.lo=o.m-tc*se;o.hi=o.m+tc*se;return o;}
+function tstr(t){return t.t==null?"–":"t("+t.df+") = "+t.t.toFixed(2);}
+function welch(a,b){var n1=a.length,n2=b.length;if(n1<2||n2<2)return null;var m1=mean(a),m2=mean(b),v1=Math.pow(sd(a),2),v2=Math.pow(sd(b),2),se=Math.sqrt(v1/n1+v2/n2);if(!se)return null;
+  var t=(m1-m2)/se,df=Math.pow(v1/n1+v2/n2,2)/(Math.pow(v1/n1,2)/(n1-1)+Math.pow(v2/n2,2)/(n2-1)),sp=Math.sqrt(((n1-1)*v1+(n2-1)*v2)/(n1+n2-2));
+  return {t:t,df:df,p:pT(t,df),d:sp>0?(m1-m2)/sp:null};}
+function anova(groups){var all=[];groups.forEach(function(g){all=all.concat(g);});var N=all.length,k=groups.length;if(k<2||N-k<1)return null;
+  var gm=mean(all),ssb=0,ssw=0;groups.forEach(function(g){var m=mean(g);ssb+=g.length*(m-gm)*(m-gm);g.forEach(function(v){ssw+=(v-m)*(v-m);});});
+  if(!ssw)return null;var d1=k-1,d2=N-k,F=(ssb/d1)/(ssw/d2);return {F:F,d1:d1,d2:d2,p:pF(F,d1,d2),eta2:ssb/(ssb+ssw)};}
+function rmcorr(gx,gy){var X=[],Y=[],ns=0;
+  PIDS.forEach(function(id){var xs=[],ys=[];BY[id].forEach(function(r){var a=gx(r),b=gy(r);if(nn(a)&&nn(b)){xs.push(a);ys.push(b);}});
+    if(xs.length<2)return;var mx=mean(xs),my=mean(ys);ns++;for(var i=0;i<xs.length;i++){X.push(xs[i]-mx);Y.push(ys[i]-my);}});
+  var n=X.length,df=n-ns-1;if(df<2)return null;var sxy=0,sxx=0,syy=0;for(var i=0;i<n;i++){sxy+=X[i]*Y[i];sxx+=X[i]*X[i];syy+=Y[i]*Y[i];}
+  if(!sxx||!syy)return null;var r=Math.max(-1,Math.min(1,sxy/Math.sqrt(sxx*syy)));
+  var p=Math.abs(r)>=1?0:pT(r*Math.sqrt(df/(1-r*r)),df),ci=fisherCI(r,df+2);
+  return {r:r,df:df,p:p,lo:ci[0],hi:ci[1],n:n,ns:ns,X:X,Y:Y};}
+
+/* ===== 図 ===== */
+function scatterSVG(xs,ys,xl,yl){
+  var W=560,H=340,L=56,R=18,T=14,B=48,n=xs.length;
+  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
+  if(x0===x1){x0-=1;x1+=1;}if(y0===y1){y0-=1;y1+=1;}
+  var px=(x1-x0)*0.06,py=(y1-y0)*0.06;x0-=px;x1+=px;y0-=py;y1+=py;
+  var X=function(v){return L+(v-x0)/(x1-x0)*(W-L-R);},Y=function(v){return H-B-(v-y0)/(y1-y0)*(H-T-B);};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:640px"><defs><clipPath id="cp"><rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'"/></clipPath></defs>';
+  s+='<rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'" fill="#fff" stroke="#e3e0d8"/>';
+  for(var i=0;i<=4;i++){var xv=x0+(x1-x0)*i/4,yv=y0+(y1-y0)*i/4;
+    s+='<text x="'+X(xv)+'" y="'+(H-B+16)+'" font-size="11" fill="#8b939c" text-anchor="middle">'+fmt(xv)+'</text><text x="'+(L-6)+'" y="'+(Y(yv)+4)+'" font-size="11" fill="#8b939c" text-anchor="end">'+fmt(yv)+'</text>';}
+  s+='<g clip-path="url(#cp)">';
+  for(var k=0;k<n;k++){var jx=(((k*7919)%100)/100-0.5)*(x1-x0)*0.015,jy=(((k*104729)%100)/100-0.5)*(y1-y0)*0.015;
+    s+='<circle cx="'+X(xs[k]+jx)+'" cy="'+Y(ys[k]+jy)+'" r="3.5" fill="rgba(36,54,75,.4)"/>';}
+  var mx=mean(xs),my=mean(ys),sxy=0,sxx=0;for(var q=0;q<n;q++){sxy+=(xs[q]-mx)*(ys[q]-my);sxx+=(xs[q]-mx)*(xs[q]-mx);}
+  if(sxx>0){var b=sxy/sxx,a=my-b*mx;s+='<line x1="'+X(x0)+'" y1="'+Y(a+b*x0)+'" x2="'+X(x1)+'" y2="'+Y(a+b*x1)+'" stroke="#a0612b" stroke-width="2"/>';}
+  s+='</g><text x="'+(L+(W-L-R)/2)+'" y="'+(H-8)+'" font-size="12" fill="#5c6672" text-anchor="middle">'+esc(xl)+'</text>';
+  s+='<text x="14" y="'+(T+(H-T-B)/2)+'" font-size="12" fill="#5c6672" text-anchor="middle" transform="rotate(-90 14 '+(T+(H-T-B)/2)+')">'+esc(yl)+'</text>';
+  return s+'</svg>';}
+function groupSVG(groups,yl){
+  var W=560,H=320,L=56,R=18,T=14,B=58,all=[];groups.forEach(function(g){all=all.concat(g.vals);});
+  var y0=Math.min.apply(null,all),y1=Math.max.apply(null,all);if(y0===y1){y0-=1;y1+=1;}var pd=(y1-y0)*0.08;y0-=pd;y1+=pd;
+  var Y=function(v){return H-B-(v-y0)/(y1-y0)*(H-T-B);},step=(W-L-R)/groups.length;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:640px"><rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'" fill="#fff" stroke="#e3e0d8"/>';
+  for(var i=0;i<=4;i++){var yv=y0+(y1-y0)*i/4;s+='<text x="'+(L-6)+'" y="'+(Y(yv)+4)+'" font-size="11" fill="#8b939c" text-anchor="end">'+fmt(yv)+'</text>';}
+  groups.forEach(function(g,i){var cx=L+step*(i+0.5);
+    g.vals.forEach(function(v,k){s+='<circle cx="'+(cx+(((k*7919)%100)/100-0.5)*step*0.5)+'" cy="'+Y(v)+'" r="3" fill="rgba(36,54,75,.35)"/>';});
+    var m=mean(g.vals),se=g.vals.length>1?sd(g.vals)/Math.sqrt(g.vals.length):0;
+    s+='<line x1="'+(cx-step*0.28)+'" x2="'+(cx+step*0.28)+'" y1="'+Y(m)+'" y2="'+Y(m)+'" stroke="#a0612b" stroke-width="3"/>';
+    if(se)s+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(m-se)+'" y2="'+Y(m+se)+'" stroke="#a0612b" stroke-width="1.5"/>';
+    s+='<text x="'+cx+'" y="'+(H-B+18)+'" font-size="12" fill="#1d2530" text-anchor="middle">'+esc(g.name)+'</text><text x="'+cx+'" y="'+(H-B+34)+'" font-size="11" fill="#8b939c" text-anchor="middle">n='+g.vals.length+'</text>';});
+  s+='<text x="14" y="'+(T+(H-T-B)/2)+'" font-size="12" fill="#5c6672" text-anchor="middle" transform="rotate(-90 14 '+(T+(H-T-B)/2)+')">'+esc(yl)+'</text>';
+  return s+'</svg>';}
+
+/* ===== 設定から変数を作る ===== */
+var MEAS=(C.ITEMS||[]).map(function(it){return {id:it.id,name:it.name||it.left+"－"+it.right};});
+if(C.CHECK)MEAS.push({id:C.CHECK.id,name:C.CHECK.name||"視線の見え方"});
+var FACT={};(C.FACTORS||[]).forEach(function(f){FACT[f.id]=f;});
+var FR=FACT.frame,CO=FACT.color,DE=FACT.density;
+var COND={},BASE=null;
+(C.CONDITIONS||[]).forEach(function(c){
+  if(!c.f){BASE=c.id;COND[c.id]=null;}
+  else if(FR&&CO&&DE){var ix=[FR.levels.indexOf(c.f.frame),CO.levels.indexOf(c.f.color),DE.levels.indexOf(c.f.density)];COND[c.id]=ix.indexOf(-1)>=0?null:ix;}
+});
+var VARS=[],VM={};
+function addVar(v){VARS.push(v);VM[v.id]=v;}
+MEAS.forEach(function(m){addVar({id:m.id,label:m.name,kind:"num",scope:"row",pm:true,val:function(r){return num(r[m.id]);}});});
+addVar({id:"rt",label:"1枚あたりの回答時間（秒）",kind:"num",scope:"row",pm:true,val:function(r){var v=num(r.rt_ms);return v==null?null:v/1000;}});
+addVar({id:"order",label:"提示順（何枚目に見たか）",kind:"num",scope:"row",pm:false,val:function(r){return num(r.order);}});
+(C.FACTORS||[]).forEach(function(f){var ord=f.levels.length>2;
+  addVar({id:f.id,label:f.label+(ord?"（"+f.levels.join("＜")+"）":""),kind:ord?"num":"cat",scope:"row",pm:false,levels:f.levels,
+    val:function(r){var i=f.levels.indexOf(r[f.id]);return i<0?null:(ord?i+1:f.levels[i]);}});});
+(C.PROFILE||[]).forEach(function(f){var cat=f.id==="gender";
+  addVar({id:f.id,label:f.label+(cat?"":"（序数：選択肢の順）"),kind:cat?"cat":"num",scope:"person",levels:f.options,
+    val:function(r){var i=f.options.indexOf(r[f.id]);return i<0?null:(cat?f.options[i]:i+1);}});});
+addVar({id:"duration_sec",label:"全体の所要時間（秒）",kind:"num",scope:"person",val:function(r){return num(r.duration_sec);}});
+
+/* ===== データ処理 ===== */
+function quality(rows){var by={},fl={};rows.forEach(function(r){(by[r.rid]=by[r.rid]||[]).push(r);});
+  Object.keys(by).forEach(function(id){var rs=by[id],raws=[];
+    rs.forEach(function(r){(C.ITEMS||[]).forEach(function(it){var v=num(r[it.id+"_raw"]);if(v!=null)raws.push(v);});});
+    var same=raws.length>0&&raws.every(function(v){return v===raws[0];}),d=num(rs[0].duration_sec),w=[];
+    if(same)w.push("全項目が同じ位置");if(d!=null&&d<MIN_SEC)w.push("所要時間"+d+"秒");if(w.length)fl[id]=w.join("・");});
+  return {by:by,flags:fl};}
+function val(id,cid,mid){var r=BYC[id]&&BYC[id][cid];return r?num(r[mid]):null;}
+function kpi(v,l){return '<div class="kpi"><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>';}
+function recompute(){
+  var q=quality(RAW);
+  ROWS=RAW.filter(function(r){return (!EXCL||!q.flags[r.rid])&&(C.PROFILE||[]).every(function(f){return !FILTER[f.id]||r[f.id]===FILTER[f.id];});});
+  BY={};BYC={};BYCOND={};
+  ROWS.forEach(function(r){(BY[r.rid]=BY[r.rid]||[]).push(r);(BYC[r.rid]=BYC[r.rid]||{})[r.condition_id]=r;(BYCOND[r.condition_id]=BYCOND[r.condition_id]||[]).push(r);});
+  PIDS=Object.keys(BY);
+  $("kpis").innerHTML=kpi(Object.keys(q.by).length,"回答者（全体）")+kpi(PIDS.length,"分析対象")+kpi(Object.keys(q.flags).length,"要確認の回答")+kpi(ROWS.length,"分析対象の行数");
+  var h="";
+  [secDesc,secBase,secEffects,secSlope,secCorr,secOrder].forEach(function(fn){
+    try{h+=fn();}catch(e){h+='<div class="card"><p class="err">この表の計算でエラーが出ました：'+esc(e.message)+'</p></div>';}});
+  $("fixed").innerHTML=PIDS.length<3?card("回答者が少なすぎます","","<p class='sub'>分析対象が3人未満のため、検定は計算できません。</p>")+h:h;
+  explore();}
+
+/* ===== 1. 記述統計 ===== */
+function secDesc(){
+  var h='<div class="scroll"><table><thead><tr><th>条件</th><th>n</th>'+MEAS.map(function(m){return '<th>'+esc(m.name)+'</th>';}).join("")+'</tr></thead><tbody>';
+  C.CONDITIONS.forEach(function(c){
+    var n=PIDS.filter(function(id){return val(id,c.id,MEAS[0].id)!=null;}).length;
+    h+='<tr><td class="l">'+esc(c.label)+'</td><td>'+n+'</td>'+MEAS.map(function(m){
+      var a=PIDS.map(function(id){return val(id,c.id,m.id);}).filter(nn);if(a.length<2)return '<td>–</td>';
+      var mu=mean(a),s=sd(a),se=s/Math.sqrt(a.length),tc=tCrit(a.length-1);
+      return '<td>'+f2(mu)+' <span class="note">['+f2(mu-tc*se)+', '+f2(mu+tc*se)+'] SD '+f2(s)+'</span></td>';}).join("")+'</tr>';});
+  return card("条件別の記述統計","平均 [95%信頼区間] と標準偏差。得点は「7＝望ましい側」。",h+'</tbody></table></div>');}
+
+/* ===== 2. 眼鏡なしとの比較 ===== */
+function secBase(){
+  if(BASE==null)return "";
+  var conds=C.CONDITIONS.filter(function(c){return c.id!==BASE;}),res={};
+  MEAS.forEach(function(m){var ts=conds.map(function(c){var d=[];PIDS.forEach(function(id){var a=val(id,c.id,m.id),b=val(id,BASE,m.id);if(a!=null&&b!=null)d.push(a-b);});return oneSample(d);});
+    var ph=holm(ts.map(function(t){return t.p;}));ts.forEach(function(t,i){t.ph=ph[i];});res[m.id]=ts;});
+  var h='<div class="scroll"><table><thead><tr><th rowspan="2">条件</th>'+MEAS.map(function(m){return '<th colspan="2" style="text-align:center">'+esc(m.name)+'</th>';}).join("")+'</tr><tr>'+MEAS.map(function(){return '<th>差（dz）</th><th>p (Holm)</th>';}).join("")+'</tr></thead><tbody>';
+  conds.forEach(function(c,i){h+='<tr><td class="l">'+esc(c.label)+'</td>'+MEAS.map(function(m){var t=res[m.id][i];
+    return '<td class="'+(nn(t.m)&&t.m<0?"neg":"")+'">'+signed(t.m)+' <span class="note">('+f2(t.dz)+')</span></td><td class="'+sg(t.ph)+'">'+fp(t.ph)+'</td>';}).join("")+'</tr>';});
+  return card("眼鏡なし（基準）との比較","各条件の得点から基準の得点を引いた差（対応のあるt検定）。pは12条件ごとにHolm法で多重比較を補正。dzは効果量。マイナスは基準より望ましくない評価。",h+'</tbody></table></div>');}
+
+/* ===== 3. 主効果・交互作用 ===== */
+function complete(mid){var out=[];
+  PIDS.forEach(function(id){var g=[],ok=true,f,c,d;for(f=0;f<2;f++){g[f]=[];for(c=0;c<2;c++)g[f][c]=[];}
+    C.CONDITIONS.forEach(function(k){var ix=COND[k.id];if(ix)g[ix[0]][ix[1]][ix[2]]=val(id,k.id,mid);});
+    for(f=0;f<2;f++)for(c=0;c<2;c++)for(d=0;d<3;d++)if(!nn(g[f][c][d]))ok=false;
+    if(ok)out.push(g);});
+  return out;}
+function design(){return FR&&CO&&DE&&FR.levels.length===2&&CO.levels.length===2&&DE.levels.length===3;}
+function contr(g){
+  var f0=[],f1=[],c0=[],c1=[],d=[[],[],[]];
+  for(var f=0;f<2;f++)for(var c=0;c<2;c++)for(var k=0;k<3;k++){var v=g[f][c][k];(f?f1:f0).push(v);(c?c1:c0).push(v);d[k].push(v);}
+  var md=d.map(mean);
+  function fe(c){return mean(g[1][c])-mean(g[0][c]);}
+  function sl(f,c){return (g[f][c][2]-g[f][c][0])/2;}
+  return [mean(f1)-mean(f0),mean(c1)-mean(c0),md[1]-md[0],md[2]-md[1],md[2]-md[0],fe(1)-fe(0),
+    mean([sl(1,0),sl(1,1)])-mean([sl(0,0),sl(0,1)]),mean([sl(0,1),sl(1,1)])-mean([sl(0,0),sl(1,0)])];}
+function secEffects(){
+  if(!design())return card("主効果・交互作用","",note("要因が 2×2×3 の設計ではないため、この表は表示できません。"));
+  var names=[FR.label+"（"+FR.levels[1]+"−"+FR.levels[0]+"）",CO.label+"（"+CO.levels[1]+"−"+CO.levels[0]+"）",
+    DE.label+"："+DE.levels[1]+"−"+DE.levels[0],DE.label+"："+DE.levels[2]+"−"+DE.levels[1],DE.label+"："+DE.levels[2]+"−"+DE.levels[0],
+    FR.label+"×"+CO.label,FR.label+"×"+DE.label+"（傾きの差）",CO.label+"×"+DE.label+"（傾きの差）"];
+  var h='<div class="scroll"><table><thead><tr><th>指標</th><th>効果</th><th>平均差</th><th>95%CI</th><th>検定</th><th>p</th><th>p (Holm)</th><th>dz</th></tr></thead><tbody>';
+  MEAS.forEach(function(m){var P=complete(m.id),vec=names.map(function(){return [];});
+    P.forEach(function(g){contr(g).forEach(function(v,i){vec[i].push(v);});});
+    var ts=vec.map(oneSample),ph=holm(ts.map(function(t){return t.p;}));
+    names.forEach(function(nm,i){var t=ts[i];
+      h+='<tr><td class="l">'+(i===0?esc(m.name)+' <span class="note">n='+P.length+'</span>':"")+'</td><td class="l">'+esc(nm)+'</td><td class="'+(nn(t.m)&&t.m<0?"neg":"")+'">'+signed(t.m)+'</td><td>['+f2(t.lo)+', '+f2(t.hi)+']</td><td>'+tstr(t)+'</td><td>'+fp(t.p)+'</td><td class="'+sg(ph[i])+'">'+fp(ph[i])+'</td><td>'+f2(t.dz)+'</td></tr>';});});
+  return card("主効果と交互作用（回答者内の差）","12条件すべてを評価した回答者のみ。各行は回答者ごとの差の平均を、0との差としてt検定（2水準の要因では反復測定ANOVAの該当効果と同じ結果）。Holm法は指標ごとの8検定で補正。傾きは濃さ1段階あたりの変化。",h+'</tbody></table></div>');}
+
+/* ===== 4. 濃さの傾き ===== */
+function secSlope(){
+  if(!design())return "";
+  var series=[];for(var f=0;f<2;f++)for(var c=0;c<2;c++)series.push({name:FR.levels[f]+"・"+CO.levels[c],f:f,c:c});series.push({name:"全体（4条件の平均）"});
+  var h='<div class="scroll"><table><thead><tr><th>指標</th><th>条件</th><th>傾き（1段階あたり）</th><th>検定</th><th>p (Holm)</th><th>dz</th><th>曲率</th><th>p (Holm)</th></tr></thead><tbody>';
+  MEAS.forEach(function(m){var P=complete(m.id),sl=series.map(function(){return [];}),cu=series.map(function(){return [];});
+    P.forEach(function(g){var s=[],q=[];for(var f=0;f<2;f++)for(var c=0;c<2;c++){s.push((g[f][c][2]-g[f][c][0])/2);q.push(g[f][c][1]-(g[f][c][0]+g[f][c][2])/2);}
+      s.forEach(function(v,i){sl[i].push(v);cu[i].push(q[i]);});sl[4].push(mean(s));cu[4].push(mean(q));});
+    var ts=sl.map(oneSample),tc=cu.map(oneSample),ph=holm(ts.map(function(t){return t.p;})),pc=holm(tc.map(function(t){return t.p;}));
+    series.forEach(function(se,i){var t=ts[i],q=tc[i];
+      h+='<tr><td class="l">'+(i===0?esc(m.name):"")+'</td><td class="l">'+esc(se.name)+'</td><td class="'+(nn(t.m)&&t.m<0?"neg":"")+'">'+signed(t.m)+'</td><td>'+tstr(t)+'</td><td class="'+sg(ph[i])+'">'+fp(ph[i])+'</td><td>'+f2(t.dz)+'</td><td>'+signed(q.m)+'</td><td class="'+sg(pc[i])+'">'+fp(pc[i])+'</td></tr>';});});
+  return card("濃さの傾き（用量反応）","回答者ごとに「濃−淡」÷2を傾きとして求め、0と比較。マイナスは濃いほど望ましくない評価。曲率は「中」が淡と濃を結ぶ直線よりどれだけ高いか（プラス＝中の段階では下がりにくく、濃で急に下がる）。pは5条件ごとにHolm法で補正。",h+'</tbody></table></div>');}
+
+/* ===== 5. 相関 ===== */
+function heat(r){if(!nn(r))return "";var a=Math.min(1,Math.abs(r));return "background:"+(r>0?"rgba(36,54,75,":"rgba(163,69,47,")+(0.06+a*0.4).toFixed(2)+")";}
+function alphaVal(){var k=(C.ITEMS||[]).length;if(k<2)return null;
+  var X=ROWS.map(function(r){return C.ITEMS.map(function(it){return num(r[it.id]);});}).filter(function(a){return a.every(nn);});if(X.length<5)return null;
+  var iv=0,j;for(j=0;j<k;j++)iv+=Math.pow(sd(X.map(function(a){return a[j];})),2);
+  var tot=Math.pow(sd(X.map(function(a){return a.reduce(function(s,v){return s+v;},0);})),2);return tot?k/(k-1)*(1-iv/tot):null;}
+function secCorr(){
+  if(MEAS.length<2)return "";
+  var cm=MEAS.map(function(m){return C.CONDITIONS.map(function(c){var a=(BYCOND[c.id]||[]).map(function(r){return num(r[m.id]);}).filter(nn);return a.length?mean(a):null;});});
+  function mat(kind){var h='<div class="scroll"><table><thead><tr><th></th>'+MEAS.map(function(m){return '<th>'+esc(m.name)+'</th>';}).join("")+'</tr></thead><tbody>';
+    MEAS.forEach(function(a,i){h+='<tr><td class="l">'+esc(a.name)+'</td>';
+      MEAS.forEach(function(b,j){if(i===j){h+='<td>—</td>';return;}var r,p=null;
+        if(kind==="w"){var rm=rmcorr(function(x){return num(x[a.id]);},function(x){return num(x[b.id]);});r=rm?rm.r:null;p=rm?rm.p:null;}
+        else{var xs=[],ys=[];for(var k=0;k<cm[i].length;k++)if(nn(cm[i][k])&&nn(cm[j][k])){xs.push(cm[i][k]);ys.push(cm[j][k]);}r=pearson(xs,ys);}
+        h+='<td style="'+heat(r)+'" class="'+sg(p)+'">'+f2(r)+(kind==="w"&&p!=null?' <span class="note">p'+(p<0.001?'<.001':'='+fp(p))+'</span>':'')+'</td>';});
+      h+='</tr>';});return h+'</tbody></table></div>';}
+  var al=alphaVal();
+  return '<div class="row2">'+card("評価項目どうしの相関（個人内）","同じ回答者の中で、ある画像で高く評価した人が別の項目も高く評価するか（回答者ごとの平均を引いてから計算：repeated-measures correlation）。太字はp<.05。",mat("w"))+
+    card("評価項目どうしの相関（条件平均）","13条件の平均どうしのPearson r。点が少ないため記述のみ（p値は出しません）。",mat("c")+'<p class="note" style="margin-top:10px">Cronbach α（評価項目 '+(C.ITEMS||[]).length+' 個、全行・記述用）：<b>'+f2(al)+'</b></p>')+'</div>';}
+
+/* ===== 6. 提示順・回答時間 ===== */
+function rmCell(o){if(!o)return '<td>–</td><td>–</td>';return '<td>'+f2(o.r)+' <span class="note">['+f2(o.lo)+', '+f2(o.hi)+']</span></td><td class="'+sg(o.p)+'">'+fp(o.p)+'</td>';}
+function secOrder(){
+  var h='<div class="scroll"><table><thead><tr><th>指標</th><th>提示順との r</th><th>p</th><th>回答時間との r</th><th>p</th></tr></thead><tbody>';
+  MEAS.forEach(function(m){var gm=function(r){return num(r[m.id]);};
+    var o=rmcorr(function(r){return num(r.order);},gm),t=rmcorr(function(r){var v=num(r.rt_ms);return v==null?null:v/1000;},gm);
+    h+='<tr><td class="l">'+esc(m.name)+'</td>'+rmCell(o)+rmCell(t)+'</tr>';});
+  return card("提示順・回答時間との関係（個人内相関）","後に見た画像ほど評価が変わるか（疲れ・慣れの確認）、迷って時間がかかった画像ほど評価が低い／高いか。提示順は回答者ごとにランダムなので、強い相関が出た場合は設計の確認が必要です。",h+'</tbody></table></div>');}
+
+/* ===== 変数を選んで調べる ===== */
+function corrBlock(xs,ys,xl,yl,desc,noP){
+  var n=xs.length;if(n<4)return note("データが足りません（n="+n+"）。");
+  var r=pearson(xs,ys);if(r==null)return note("どちらかの変数が一定のため計算できません。");
+  var rho=pearson(rank(xs),rank(ys)),df=n-2,ci=fisherCI(r,n);
+  var tt=function(c){return Math.abs(c)>=1?null:pT(c*Math.sqrt(df/(1-c*c)),df);};
+  var txt='Pearson r = <b>'+f2(r)+'</b>'+(noP?'':' [95%CI '+f2(ci[0])+', '+f2(ci[1])+']，t('+df+') = '+(Math.abs(r)>=1?"∞":(r*Math.sqrt(df/(1-r*r))).toFixed(2))+'，p = '+fp(tt(r)))+
+    '　／　Spearman ρ = '+f2(rho)+(noP?'':'，p = '+fp(rho==null?null:tt(rho)))+'　／　n = '+n;
+  return '<div class="res">'+txt+'</div><div class="sub">'+esc(desc)+(noP?'　※点が少ないため有意確率は出していません。':'')+'</div>'+scatterSVG(xs,ys,xl,yl);}
+function groupBlock(groups,yl,noTest){
+  if(!groups.length)return note("該当するデータがありません。");
+  var h='<table style="max-width:520px"><thead><tr><th>グループ</th><th>n</th><th>平均</th><th>SD</th></tr></thead><tbody>'+groups.map(function(g){return '<tr><td class="l">'+esc(g.name)+'</td><td>'+g.vals.length+'</td><td>'+f2(mean(g.vals))+'</td><td>'+f2(sd(g.vals))+'</td></tr>';}).join("")+'</tbody></table>';
+  var big=groups.filter(function(g){return g.vals.length>=2;}),t="";
+  if(noTest)t="条件ごとの平均どうしの比較（記述のみ）";
+  else if(big.length===2){var w=welch(big[0].vals,big[1].vals);if(w)t='Welch t('+w.df.toFixed(1)+') = '+w.t.toFixed(2)+'，p = '+fp(w.p)+'，Cohen d = '+f2(w.d);}
+  else if(big.length>2){var a=anova(big.map(function(g){return g.vals;}));if(a)t='一元配置分散分析 F('+a.d1+', '+a.d2+') = '+a.F.toFixed(2)+'，p = '+fp(a.p)+'，η² = '+f2(a.eta2);}
+  return '<div class="res">'+(t||"検定には各グループ2人以上が必要です。")+'</div>'+h+groupSVG(groups,yl);}
+function pvals(v){var o={};PIDS.forEach(function(id){var rs=BY[id],x=null;
+  if(v.scope==="person")x=v.val(rs[0]);else if(v.pm){var a=rs.map(v.val).filter(nn);x=a.length?mean(a):null;}o[id]=x;});return o;}
+function exPerson(xv,yv){
+  var bad=[xv,yv].filter(function(v){return v.scope==="row"&&!v.pm;});
+  if(bad.length)return note("「"+bad[0].label+"」は全員が同じ条件を見るため、回答者ごとの値になりません。属性（年代など）との関係は、評価項目など回答者ごとの平均が作れる変数と組み合わせてください。");
+  var A=pvals(xv),B=pvals(yv);
+  if(xv.kind==="num"&&yv.kind==="num"){var xs=[],ys=[];PIDS.forEach(function(id){if(nn(A[id])&&nn(B[id])){xs.push(A[id]);ys.push(B[id]);}});
+    return corrBlock(xs,ys,xv.label,yv.label,"回答者ごとの値（1人1点）。評価項目は13枚の平均。");}
+  var cv=xv.kind==="cat"?xv:yv,nv=cv===xv?yv:xv,CA=cv===xv?A:B,NA=cv===xv?B:A;
+  var groups=cv.levels.map(function(l){var vals=[];PIDS.forEach(function(id){if(CA[id]===l&&nn(NA[id]))vals.push(NA[id]);});return {name:l,vals:vals};}).filter(function(g){return g.vals.length>0;});
+  return groupBlock(groups,nv.label,false);}
+function exWithin(xv,yv){
+  if(xv.kind==="num"&&yv.kind==="num"){var o=rmcorr(xv.val,yv.val);if(!o)return note("個人内で計算できる組み合わせがありません。");
+    return '<div class="res">個人内相関 r = <b>'+f2(o.r)+'</b> [95%CI '+f2(o.lo)+', '+f2(o.hi)+']，df = '+o.df+'，p = '+fp(o.p)+'　／　回答者 '+o.ns+' 人，観測 '+o.n+'</div><div class="sub">各回答者の平均を引いた値（repeated-measures correlation）。回答者どうしの違いは除かれています。</div>'+scatterSVG(o.X,o.Y,xv.label+"（個人平均からの差）",yv.label+"（個人平均からの差）");}
+  var cv=xv.kind==="cat"?xv:yv,nv=cv===xv?yv:xv;
+  if(!cv.levels||cv.levels.length!==2)return note("2水準のカテゴリ変数のみ対応しています。");
+  var d=[],g0=[],g1=[];
+  PIDS.forEach(function(id){var a=[],b=[];BY[id].forEach(function(r){var c=cv.val(r),v=nv.val(r);if(!nn(v))return;if(c===cv.levels[0])a.push(v);else if(c===cv.levels[1])b.push(v);});
+    if(a.length&&b.length){var ma=mean(a),mb=mean(b);g0.push(ma);g1.push(mb);d.push(mb-ma);}});
+  var t=oneSample(d);
+  return '<div class="res">'+esc(cv.levels[1])+' − '+esc(cv.levels[0])+' の差 = <b>'+signed(t.m)+'</b> [95%CI '+f2(t.lo)+', '+f2(t.hi)+']，'+tstr(t)+'，p = '+fp(t.p)+'，dz = '+f2(t.dz)+'</div><div class="sub">回答者ごとの平均の差を、対応のあるt検定で比較。</div>'+
+    groupSVG([{name:cv.levels[0],vals:g0},{name:cv.levels[1],vals:g1}],nv.label+"（回答者ごとの平均）");}
+function condVals(v){return C.CONDITIONS.map(function(c){var a=(BYCOND[c.id]||[]).map(v.val).filter(function(x){return x!=null;});if(!a.length)return null;return v.kind==="cat"?a[0]:mean(a);});}
+function exCond(xv,yv){
+  var A=condVals(xv),B=condVals(yv);
+  if(xv.kind==="num"&&yv.kind==="num"){var xs=[],ys=[];for(var i=0;i<A.length;i++)if(nn(A[i])&&nn(B[i])){xs.push(A[i]);ys.push(B[i]);}
+    return corrBlock(xs,ys,xv.label,yv.label,"条件ごとの平均（1条件1点）。",true);}
+  var cv=xv.kind==="cat"?xv:yv,nv=cv===xv?yv:xv,CA=cv===xv?A:B,NA=cv===xv?B:A;
+  var groups=cv.levels.map(function(l){var vals=[];for(var i=0;i<CA.length;i++)if(CA[i]===l&&nn(NA[i]))vals.push(NA[i]);return {name:l,vals:vals};}).filter(function(g){return g.vals.length>0;});
+  return groupBlock(groups,nv.label+"（条件平均）",true);}
+function explore(){
+  var out=$("exOut");if(!out)return;
+  var xv=VM[$("xs").value],yv=VM[$("ys").value],u=$("un").value,html;
+  try{
+    if(!xv||!yv)html="";
+    else if(xv===yv)html=note("X と Y に別の変数を選んでください。");
+    else if(xv.kind==="cat"&&yv.kind==="cat")html=note("カテゴリ変数どうしの組み合わせには未対応です。");
+    else if(xv.scope==="person"||yv.scope==="person")html=exPerson(xv,yv);
+    else if(u==="cond")html=exCond(xv,yv);
+    else html=exWithin(xv,yv);
+  }catch(e){html='<p class="err">エラー：'+esc(e.message)+'</p>';}
+  out.innerHTML=html;}
+
+/* ===== 画面・読み込み ===== */
+function buildTools(){
+  var h="";(C.PROFILE||[]).forEach(function(f){h+='<label>'+esc(f.label)+' <select data-f="'+f.id+'"><option value="">すべて</option>'+f.options.map(function(o){return '<option>'+esc(o)+'</option>';}).join("")+'</select></label>';});
+  h+='<label><input type="checkbox" id="ex" checked> 要確認の回答を除外（全項目が同じ位置／60秒未満）</label>';
+  $("tools").innerHTML=h;
+  $("tools").querySelectorAll("select").forEach(function(s){s.onchange=function(){FILTER[s.getAttribute("data-f")]=s.value;recompute();};});
+  $("ex").onchange=function(){EXCL=this.checked;recompute();};
+  var opts=VARS.map(function(v){return '<option value="'+v.id+'">'+esc(v.label)+'</option>';}).join("");
+  $("xs").innerHTML=opts;$("ys").innerHTML=opts;
+  $("xs").value=VM.density?"density":VARS[0].id;$("ys").value=VARS[0].id;
+  ["xs","ys","un"].forEach(function(id){$(id).onchange=explore;});}
+function begin(){
+  if(!RAW.length){$("lerr").textContent="データがありません。";return;}
+  $("login").classList.add("hide");$("main").classList.remove("hide");buildTools();recompute();}
+function fetchData(k){
+  $("lerr").textContent="読み込み中…";
+  fetch(C.ENDPOINT+"?key="+encodeURIComponent(k)).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok){$("lerr").textContent="パスワードが違うか、まだ設定されていません。";return;}
+    try{sessionStorage.setItem("eyewear_admin_key",k);}catch(e){}
+    RAW=j.rows||[];begin();
+  }).catch(function(){$("lerr").textContent="読み込めませんでした。config.js の ENDPOINT を確認してください。";});}
+function parseCSV(text){text=text.replace(/^\uFEFF/,"");var rows=[],row=[],f="",q=false;
+  for(var i=0;i<text.length;i++){var c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true;else if(c===","){row.push(f);f="";}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(f);f="";rows.push(row);row=[];}
+    else f+=c;}
+  if(f!==""||row.length){row.push(f);rows.push(row);}return rows;}
+function csvToRows(text){
+  var t=parseCSV(text).filter(function(r){return r.length>1||(r[0]||"")!=="";});if(t.length<2)return [];
+  var head=t[0];if(head.indexOf("condition_id")<0)throw new Error("縦長CSVではありません");
+  var numc={duration_sec:1,order:1,rt_ms:1};(C.ITEMS||[]).forEach(function(it){numc[it.id]=1;numc[it.id+"_raw"]=1;});if(C.CHECK)numc[C.CHECK.id]=1;
+  return t.slice(1).map(function(r){var o={};head.forEach(function(h,i){var v=r[i]==null?"":r[i];o[h]=numc[h]?(v===""?"":Number(v)):v;});return o;});}
+$("enter").onclick=function(){fetchData($("key").value.trim());};
+$("key").onkeydown=function(e){if(e.key==="Enter")fetchData($("key").value.trim());};
+$("file").onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();
+  rd.onload=function(){try{RAW=csvToRows(rd.result);begin();}catch(e){$("lerr").textContent="CSVを読み込めませんでした："+e.message+"（集計画面の「CSV（全データ・縦長）」を選んでください）";}};rd.readAsText(f,"utf-8");};
+(function(){var k="";try{k=sessionStorage.getItem("eyewear_admin_key")||"";}catch(e){}
+  if(!C.ENDPOINT)$("pwbox").classList.add("hide");else if(k)fetchData(k);})();
+})();
+</script>
+</body>
+</html>
