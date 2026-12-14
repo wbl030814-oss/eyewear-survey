@@ -12,6 +12,7 @@ window.SURVEY_CONFIG = {
   RESEARCHER: "王 宝羅（博士前期課程1年）",
   SUPERVISOR: "工学部 教授 アルバレス・ハイメ",
   CONTACT: "wbl030814@gmail.com",
+  ETHICS_NO: "202642",
   MINUTES: 5,
 
   /* ③ 印象評価の項目（SD法・7段階、4項目）
