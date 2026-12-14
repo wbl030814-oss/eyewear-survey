@@ -207,17 +207,19 @@ function consent(){
   app.innerHTML =
     '<h2>調査へのご協力のお願い</h2>'+
     '<div class="card"><h3>目的</h3><p class="fine" style="margin:0">長時間屋外で勤務する警備員のための紫外線防護眼鏡のデザイン要件を明らかにするため、サングラスのレンズの濃さやフレームの形が、警備員の印象にどう影響するかを調べます。</p></div>'+
+    '<div class="card"><h3>倫理審査</h3><p class="fine" style="margin:0">本調査は、拓殖大学研究倫理審査委員会の承認を受けています'+(C.ETHICS_NO?'（受付番号：'+esc(C.ETHICS_NO)+'）':'')+'。</p></div>'+
     '<div class="card"><h3>内容</h3><ul>'+
-    '<li>表示される人物画像は、生成AIで作成した架空の人物です。実在の人物ではありません。</li>'+
-    '<li>各画像の印象について、7段階で回答していただきます。正解・不正解はありません。</li></ul></div>'+
+    '<li>表示される人物画像は、生成AIで作成した架空の人物です。実在の人物ではありません</li>'+
+    '<li>各画像の印象について、7段階で回答していただきます。正解・不正解はありません</li></ul></div>'+
     '<div class="card"><h3>個人情報とデータの取り扱い</h3><ul>'+
-    '<li>氏名・メールアドレスなど、個人を特定できる情報はおうかがいしません。</li>'+
-    '<li>回答は研究の目的にのみ使用し、統計的に処理して公表します。</li>'+
-    '<li>回答は匿名のため、送信後に特定の回答を取り消すことはできません。</li></ul></div>'+
+    '<li>氏名・メールアドレスなど、個人を特定できる情報はおうかがいしません</li>'+
+    '<li>回答は本研究の目的にのみ使用し、統計処理を行います</li>'+
+    '<li>データを公表する際は、個人が特定されないよう匿名化します</li>'+
+    '<li>回答は匿名のため、送信後に特定の回答を取り消すことはできません</li></ul></div>'+
     '<div class="card"><h3>参加について</h3><ul>'+
-    '<li>参加は任意です。18歳以上の方を対象としています。</li>'+
-    '<li>途中でやめたい場合は、画面を閉じてください。最後まで進まなければ回答は送信されません。</li>'+
-    '<li>参加しないことによる不利益は一切ありません。</li></ul></div>'+
+    '<li>参加は任意です。18歳以上の方を対象としています</li>'+
+    '<li>途中でやめたい場合は、画面を閉じてください。最後まで進まなければ回答は送信されません</li>'+
+    '<li>参加しないことによる不利益は一切ありません</li></ul></div>'+
     '<div class="card"><h3>研究者</h3><p class="fine" style="margin:0">'+esc(C.ORG)+'<br>'+esc(C.RESEARCHER)+'<br>指導教員：'+esc(C.SUPERVISOR)+'<br>お問い合わせ：'+esc(C.CONTACT)+'</p></div>'+
     '<label class="agree"><input type="checkbox" id="ok"><span>上記の説明を読み、<b>18歳以上</b>であり、調査への参加に同意します。</span></label>'+
     '<div class="actions"><button class="btn block" id="next" disabled>同意して進む</button></div>';
@@ -252,6 +254,7 @@ function guide(){
   app.innerHTML =
     '<h2>回答のしかた</h2>'+
     '<p>これから人物の画像が1枚ずつ表示されます。<b>この人が警備員として目の前にいる</b>と想像して、印象に最も近いところを選んでください。</p>'+
+    '<p class="blocknote">評価するのはサングラス単体ではなく、<b>人物とサングラスを合わせた全体の印象</b>です。</p>'+
     '<div class="panel" style="margin:18px 0 10px"><div class="ptitle">例</div>'+
     legend()+
     '<div class="sd"><div class="ends"><span>'+esc(demo.left)+'</span><span>'+esc(demo.right)+'</span></div>'+scale("demo",null,3)+'</div></div>'+
