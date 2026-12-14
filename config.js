@@ -13,7 +13,7 @@ window.SURVEY_CONFIG = {
   SUPERVISOR: "工学部 教授 アルバレス・ハイメ",
   CONTACT: "wbl030814@gmail.com",
   ETHICS_NO: "202642",
-  MINUTES: 5,
+  MINUTES: 3,
 
   /* ③ 印象評価の項目（SD法・7段階、4項目）
      positive：望ましい側（"left" か "right"）。集計では望ましい側＝7点に換算する */
